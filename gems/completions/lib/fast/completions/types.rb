@@ -139,11 +139,11 @@ module Fast
 
       attr_reader :role, :content, :provider, :model, :api, :usage,
         :tool_call_id, :tool_name, :is_error, :response_id, :response_model,
-        :stop_reason
+        :stop_reason, :engine_metadata
 
       def initialize(role:, content:, provider: nil, model: nil, api: nil,
         tool_call_id: nil, tool_name: nil, is_error: false, usage: nil,
-        stop_reason: nil)
+        stop_reason: nil, engine_metadata: nil)
         unless ROLES.include?(role)
           raise ArgumentError, "role must be one of #{ROLES.inspect}, got #{role.inspect}"
         end
@@ -163,6 +163,11 @@ module Fast
         @stop_reason = stop_reason
         @response_id = nil
         @response_model = nil
+        # Engine runtime metadata (dialect `engine_metadata_field`):
+        # the string-keyed Hash the engine decorated the reply with —
+        # metadata ONLY, never sent on the wire. nil without a capturing
+        # dialect or when the engine wrote none.
+        @engine_metadata = engine_metadata
       end
 
       # Stream-internal mutation surface: the §3 shared `partial`
@@ -183,6 +188,12 @@ module Fast
 
       def set_response_model(name)
         @response_model ||= name
+      end
+
+      # Last-wins (the engine writes the object once, on its final
+      # chunk): the whole Hash as the wire shaped it, string keys kept.
+      def set_engine_metadata(hash)
+        @engine_metadata = hash
       end
 
       # The public factories freeze (value semantics). The stream
@@ -227,6 +238,7 @@ module Fast
         out[:response_id] = @response_id if @response_id
         out[:response_model] = @response_model if @response_model
         out[:stop_reason] = @stop_reason if @stop_reason
+        out[:engine_metadata] = deep_dup(@engine_metadata) if @engine_metadata
         out
       end
 
@@ -243,6 +255,7 @@ module Fast
           is_error: hash[:is_error] == true,
           usage: hash[:usage] && Usage.new(**hash[:usage].transform_keys(&:to_sym)),
           stop_reason: hash[:stop_reason]&.to_sym,
+          engine_metadata: hash[:engine_metadata],
         )
         message.set_response_id(hash[:response_id]) if hash[:response_id]
         message.set_response_model(hash[:response_model]) if hash[:response_model]

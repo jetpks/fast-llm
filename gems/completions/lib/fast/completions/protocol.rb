@@ -351,6 +351,15 @@ module Fast
           if chunk_model.is_a?(String) && !chunk_model.empty? && chunk_model != @model.id
             @partial.set_response_model(chunk_model)
           end
+          # Engine runtime metadata (dialect engine_metadata_field):
+          # captured BEFORE the choices early-return — TensorFold writes
+          # the object on the finish chunk (which carries choices too,
+          # but a metadata-only payload must still capture). Last-wins;
+          # string keys kept exactly as the wire shaped them.
+          metadata_field = @dialect.engine_metadata_field
+          if metadata_field && chunk[metadata_field].is_a?(Hash)
+            @partial.set_engine_metadata(chunk[metadata_field])
+          end
           @partial.set_usage(Protocol.parse_chunk_usage(chunk["usage"])) if chunk["usage"]
 
           choice = chunk["choices"].is_a?(Array) ? chunk["choices"][0] : nil

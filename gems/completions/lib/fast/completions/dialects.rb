@@ -40,6 +40,17 @@ module Fast
         # a tool-history turn with no tools key; only dialects that
         # declare this true emit the empty tools array.
         requires_tools_with_tool_history: [false, nil],
+        # The top-level REPLY key an engine decorates with runtime
+        # metadata (TensorFold's `tensorfold` object: kept_tool_calls
+        # diagnostics, cache stats). nil (default) = the accumulator
+        # captures nothing; with a named field, a chunk carrying that
+        # Hash has it stored on the final Message as `engine_metadata`
+        # (string-keyed, last-wins — TensorFold writes it once, on the
+        # finish chunk). Response-side ONLY: the field never appears in
+        # a request body, so a metadata-less request's bytes are
+        # unchanged (§14) and consumers that never read it are
+        # unaffected.
+        engine_metadata_field: [nil, [nil, "tensorfold"].freeze],
       }.freeze
 
       attr_reader :name
@@ -150,8 +161,7 @@ module Fast
       end
     end
 
-    # The well-known trio, SHIPPED as declarations, registered at require
-    # time (§4):
+    # The shipped declarations, registered at require time (§4):
     # - :zai — the I46 five-key subset + pi's zai store suppression
     #   (pi openai-completions.ts detectCompat :1642-1694: zai is
     #   non-standard ⇒ no store, no developer role, max_tokens;
@@ -180,5 +190,21 @@ module Fast
     end
 
     Dialects.declare(:fireworks)
+
+    # - :tensorfold — the TensorFold engine's true-OAI wire (defaults
+    #   everywhere: reasoning_content streams, finish_reason, usage in
+    #   streaming, max_completion_tokens) plus the one response-side
+    #   letter: `engine_metadata_field "tensorfold"` so the accumulator
+    #   captures the engine's runtime-metadata object onto the final
+    #   Message. Its headline consumer signal is `kept_tool_calls` —
+    #   tool-call envelopes the engine kept as assistant TEXT because
+    #   they named a tool the request did not offer (or their markup was
+    #   malformed): {"kept_tool_calls" => {"unoffered" => 1,
+    #   "malformed" => 0, "unoffered_names" => ["edges_placeholder"]}}.
+    #   Without the field the gem drops the object with every other
+    #   unknown chunk key.
+    Dialects.declare(:tensorfold) do
+      engine_metadata_field "tensorfold"
+    end
   end
 end
