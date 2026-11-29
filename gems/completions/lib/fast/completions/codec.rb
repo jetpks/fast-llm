@@ -55,8 +55,13 @@ module Fast
             block
           end
         end
+        # engine_metadata rides like usage (inert reply metadata: it
+        # never reaches the wire — to_wire_messages ignores it — and
+        # survives replay so a consumer can read an earlier turn's
+        # engine diagnostics from history).
         Message.new(role: :assistant, content: content, provider: msg.provider,
-          model: msg.model, api: msg.api, usage: msg.usage, stop_reason: msg.stop_reason)
+          model: msg.model, api: msg.api, usage: msg.usage, stop_reason: msg.stop_reason,
+          engine_metadata: msg.engine_metadata)
       end
 
       # Thinking-block rules (transform-messages.ts :98-118, v1.6.0

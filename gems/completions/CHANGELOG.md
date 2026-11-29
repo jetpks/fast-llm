@@ -3,6 +3,32 @@
 Notable changes to the fast-completions gem. The format is prose-first,
 one section per released version, newest first.
 
+## 0.12.0 (unreleased)
+
+- The dialect vocabulary gains its 16th key, `engine_metadata_field`
+  (default nil), and its fourth shipped declaration, `:tensorfold`:
+  response-side engine runtime metadata. TensorFold (the Zig inference
+  engine behind space-inference-gateway's tf- arms) decorates a reply's
+  final chunk with a top-level `tensorfold` object — most notably
+  `kept_tool_calls`, the tool-call envelopes the engine deliberately
+  kept as assistant TEXT because they named a tool the request did not
+  offer or wrote malformed markup. A dialect naming the field has the
+  stream accumulator store that Hash on the final Message as
+  `engine_metadata` (string keys exactly as the wire shaped them,
+  last-wins, captured before the choices early-return so a
+  metadata-only payload still lands). Without the letter the object is
+  dropped with every other unknown chunk key, exactly as before.
+- `Message` grows the matching surface: `engine_metadata` reader +
+  `set_engine_metadata` (the accumulator's mutation), `to_h`/`from_h`
+  round-trip, and `Codec.normalize` preserves it on replayed assistant
+  history like `usage`. It is metadata ONLY — never a request key, so
+  request bytes are unchanged (§14) and consumers that never read it
+  are unaffected. `Message.assistant`/factories do not take it: it is
+  an engine emission, not history a consumer authors.
+- No other behavior changes; request bytes for every existing dialect
+  are byte-identical to 0.11.0 (the wire-parity fixtures are the
+  proof).
+
 ## 0.11.0 (2026-11-24)
 
 - `Protocol.build_request` and `Client#stream` accept an optional `seed`
