@@ -3,7 +3,7 @@
 Notable changes to the fast-completions gem. The format is prose-first,
 one section per released version, newest first.
 
-## 0.12.0 (unreleased)
+## 0.12.0 (2026-11-28)
 
 - The dialect vocabulary gains its 16th key, `engine_metadata_field`
   (default nil), and its fourth shipped declaration, `:tensorfold`:
